@@ -1,93 +1,49 @@
-🚦 Traffic Light Credit Decisions
+![Traffic Light Credit Decisions](assets/cover.png)
 
-Can a bank decide more personal loan applications automatically, without taking on more risk?
+# Traffic Light Credit Decisions
 
-This project builds a probability of default (PD) model on public personal loan data, then turns it into a simple decision rule:
+A default-risk model that sorts personal loan applications into green, yellow or red, so a bank can approve more of them quickly without taking on more risk.
 
-🟢 Green: low risk, approved instantly
-🟡 Yellow: uncertain, reviewed by an analyst
-🔴 Red: high risk, declined instantly
+Live demo: [interactive simulator](https://alexkyoya.github.io/traffic-light-credit/app/) (in French) · Portfolio: [alexkyoya.github.io](https://alexkyoya.github.io)
 
-Every automated decision comes with its main reasons, so it can be explained to a client, an analyst or a validator.
+## The problem
+Every application an analyst reviews costs time. The question is how many can be approved quickly while keeping that group low-risk, and which ones need a closer look.
 
-👉 Try the interactive simulator (in French): move the thresholds and see the automation rate, the risk in the green zone and the estimated losses change in real time.
+## What I built
+1. A probability of default (PD) model on 133,503 Lending Club personal loans (36-month loans, 2010-2013).
+2. A decision rule: green (lowest 40% of risk on the training data) gets fast approval, yellow goes to analyst review, red (highest 10%) goes to enhanced review, where a person decides.
+3. Reason codes: the top three contributions to each client's risk explain every yellow or red decision.
+4. An online simulator: enter a client's details to get a PD and a decision, or move the thresholds and see the trade-offs.
 
-Headline result
+## Results (out-of-time test set, 80,366 loans)
+- Fast approval (green): 35.7% of applications, with a default rate of 7.5% vs. 12.2% on average.
+- Analyst review (yellow): 53.7% of applications, default rate 13.7%.
+- Enhanced review (red): 10.6% of applications, default rate 20.4%. It holds 17.8% of all defaults and 9.6% of good clients.
+- Retained model: logistic regression, test AUC 0.618.
+- Calibration: mean predicted PD 12.8% vs. 12.2% observed, close in every risk decile.
 
-To be completed from step 23 of the notebook:
+## How I validated it
+1. Out-of-time split: trained on 2010-2012 (53,137 loans), tested on 2013 (80,366 loans).
+2. Found a selection bias: recent loans only appear if they ended early, which inflated the 2014 default rate to 18.9%. Excluded 2014+ and 60-month loans.
+3. Left out Lending Club's own grade and interest rate, which are outputs of the platform's risk model.
+4. Champion vs. challenger: LightGBM gained only +0.007 AUC, below the +0.01 bar, so the transparent model was kept.
 
-With the green zone covering the 40% least risky applicants and the red zone the 10% most risky, X% of applications are decided automatically. The default rate in the green zone is Y%, versus 12.2% on average, and the red zone stops Z% of all defaults.
+## Tech stack
+Python · pandas · NumPy · scikit-learn · LightGBM · Matplotlib · JavaScript (simulator)
 
-Data
+## Repo structure
+- `notebook/01_data.ipynb`: full analysis, with notes in French
+- `app/`: the simulator (`index.html`, `scoring.js`, `modele.json`, `simulateur.csv`) and `build_simulator.py`, which builds it from the model
 
-Lending Club personal loans (U.S.), teaching version available on Kaggle (lending_club_loan_two.csv). Each loan has the information known at application (income, debt-to-income ratio, credit history, purpose, etc.) and its final outcome: fully paid or charged off.
+## How to run
+1. Download `lending_club_loan_two.csv` and `lending_club_info.csv` from Kaggle into `data/`.
+2. `python -m venv .venv`, activate it, then `pip install pandas numpy scikit-learn lightgbm matplotlib pyarrow jupyter`.
+3. Open `notebook/01_data.ipynb` and run all cells.
 
-Scope: 36-month loans issued from 2010 to 2013, 133,503 loans in total.
+## Key takeaways
+1. Checking how the data was collected mattered more than model choice: the 2014 jump was missing data, not risk.
+2. A small AUC gain is not worth losing explainability in a credit decision.
+3. Limits: approved loans only (no reject inference), U.S. data, no credit bureau score, and a simplified loss estimate in the simulator.
 
-Set	Years	Loans	Default rate
-Training	2010–2012	53,137	12.4%
-Test (out-of-time)	2013	80,366	12.2%
-Key decisions
-1. Detecting selection bias
-
-The dataset only keeps loans with a final outcome. For recent years, many loans had not matured yet, and those that ended early were more often defaults. The default rate by year makes this visible:
-
-Year	2010	2011	2012	2013	2014
-Default rate (36-month loans)	10.4%	10.6%	13.4%	12.2%	18.9%
-
-The jump in 2014 is not real risk: it is incomplete data. 2014 and later loans were excluded, and 60-month loans too, since they take longer to mature.
-
-2. Out-of-time validation
-
-The model is trained on 2010–2012 and tested on 2013, like a bank that builds a model on past data and uses it on new clients. A random split would mix periods and look better than reality.
-
-3. Not copying Lending Club's own model
-
-Lending Club's grade, sub-grade, interest rate and instalment were excluded. They are outputs of the platform's own risk model: using them would mean copying its answer instead of building a model from application data.
-
-4. No class rebalancing
-
-Only 12% of loans default, but the classes were not rebalanced. In credit risk, the predicted probability must stay realistic, because it feeds expected loss, pricing and capital.
-
-5. Champion vs. challenger
-
-A transparent logistic regression (the basis of bank scorecards) was compared with LightGBM. The challenger only replaces the champion if the gain is clear (AUC +0.01 or more).
-
-Results
-Model	Test AUC	Test Gini
-Logistic regression	0.620	0.240
-Logistic regression without loan_amnt (retained)	0.618	0.237
-LightGBM	0.627	0.254
-Retained model: logistic regression without loan_amnt. Removing it cost almost nothing and fixed a counterintuitive sign (the loan amount overlaps with income and loan-to-income ratio).
-LightGBM gained only +0.007 AUC, below the threshold: not worth the loss of transparency.
-No overfitting: train and test performance are close (AUC 0.635 vs. 0.620 for the logistic regression).
-Calibration: mean predicted PD of 12.8% vs. 12.2% observed, with close values in every risk decile. The model slightly overestimates risk, which is the safer direction.
-Modest discrimination is expected: this dataset has no credit bureau score (such as FICO), usually the strongest predictor in retail credit.
-Reason codes
-
-For a logistic regression, each variable's contribution to a client's risk is simply its coefficient times the client's standardized value. The top three positive contributions become the reasons for a yellow or red decision (for example: high debt-to-income ratio, public record, small business loan).
-
-Limitations
-Approved loans only: we do not know what would have happened to declined applicants (reject inference is not addressed).
-Yellow zone: we assume analysts review these files as they do today.
-Proxy data: U.S. data, used as an example; not representative of the Canadian market.
-Losses: the simulator applies an assumed loss given default (LGD) to the initial loan amount, a simplification.
-Prototype: built for learning, not a production system.
-Project structure
-traffic-light-credit/
-├── data/                  ← raw data (not tracked)
-├── notebook/
-│   └── 01_data.ipynb      ← full analysis, with notes in French
-├── app/
-│   └── simulateur.csv     ← 100 aggregated risk groups for the simulator
-└── README.md
-How to run
-Download lending_club_loan_two.csv and lending_club_info.csv from Kaggle into data/.
-Create an environment and install the packages:
-bash
-   python -m venv .venv
-   pip install pandas numpy scikit-learn lightgbm matplotlib pyarrow jupyter
-Open notebook/01_data.ipynb and run all cells.
-Author
-
-Alex (Qichao) Zhao, MMA candidate, McGill University
+---
+Author: Alex Zhao · McGill MMA · [LinkedIn](https://linkedin.com/in/alex-zhao-7b45a8222) · [Portfolio](https://alexkyoya.github.io)
