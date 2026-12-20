@@ -127,13 +127,14 @@ def print_check(rows, g=40, r=90, lgd=0.60):
     for name, z in (("green", green), ("yellow", yellow), ("red", red)):
         print(f"  {name:<6} {z['n']:>6,} loans ({z['n'] / N:6.2%})  "
               f"{z['defauts']:>5,} defaults  default rate {z['defauts'] / z['n']:.2%}")
+    print(f"  automated decisions:      {(green['n'] + red['n']) / N:.2%}")
     print(f"  automatic approvals:      {green['n'] / N:.2%}")
-    print(f"  analyst workload:         {(yellow['n'] + red['n']) / N:.2%}")
-    print(f"  defaults sent to review:  {red['defauts'] / D:.2%}")
-    print(f"  good clients reviewed:    {(red['n'] - red['defauts']) / (N - D):.2%}")
+    print(f"  analyst workload:         {yellow['n'] / N:.2%}")
+    print(f"  defaults caught by red:   {red['defauts'] / D:.2%}")
+    print(f"  good clients declined:    {(red['n'] - red['defauts']) / (N - D):.2%}")
     print(f"  loss in green:            {green['montant_defaut'] * lgd:,.0f} USD")
-    print(f"  potential loss in red:    {red['montant_defaut'] * lgd:,.0f} USD")
-    print(f"  good-client loans in red: {red['montant'] - red['montant_defaut']:,.0f} USD")
+    print(f"  losses avoided by red:    {red['montant_defaut'] * lgd:,.0f} USD")
+    print(f"  declined to good clients: {red['montant'] - red['montant_defaut']:,.0f} USD")
 
 
 def main():

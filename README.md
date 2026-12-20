@@ -2,23 +2,24 @@
 
 # Traffic Light Credit Decisions
 
-A default-risk model that sorts personal loan applications into green, yellow or red, so a bank can approve more of them quickly without taking on more risk.
+A default-risk model that sorts personal loan applications into green, yellow or red, so a bank can decide more of them automatically without taking on more risk.
 
 Live demo: [interactive simulator](https://alexkyoya.github.io/traffic-light-credit/app/) (in French) · Portfolio: [alexkyoya.github.io](https://alexkyoya.github.io)
 
 ## The problem
-Every application an analyst reviews costs time. The question is how many can be approved quickly while keeping that group low-risk, and which ones need a closer look.
+Every application an analyst reviews costs time. The question is how many can be decided automatically, approving the safest and declining the riskiest, while keeping the approved group low-risk.
 
 ## What I built
 1. A probability of default (PD) model on 133,503 Lending Club personal loans (36-month loans, 2010-2013).
-2. A decision rule: green (lowest 40% of risk on the training data) gets fast approval, yellow goes to analyst review, red (highest 10%) goes to enhanced review, where a person decides.
+2. A decision rule: green (lowest 40% of risk on the training data) is approved automatically, yellow goes to analyst review, red (highest 10%) is declined automatically.
 3. Reason codes: the top three contributions to each client's risk explain every yellow or red decision.
 4. An online simulator: enter a client's details to get a PD and a decision, or move the thresholds and see the trade-offs.
 
 ## Results (out-of-time test set, 80,366 loans)
-- Fast approval (green): 35.7% of applications, with a default rate of 7.5% vs. 12.2% on average.
+- Automated decisions (green + red): 46.3% of applications are decided without an analyst.
+- Automatic approval (green): 35.7% of applications, with a default rate of 7.5% vs. 12.2% on average.
 - Analyst review (yellow): 53.7% of applications, default rate 13.7%.
-- Enhanced review (red): 10.6% of applications, default rate 20.4%. It holds 17.8% of all defaults and 9.6% of good clients.
+- Automatic decline (red): 10.6% of applications, default rate 20.4%. It stops 17.8% of all defaults, at the cost of declining 9.6% of good clients.
 - Retained model: logistic regression, test AUC 0.618.
 - Calibration: mean predicted PD 12.8% vs. 12.2% observed, close in every risk decile.
 
